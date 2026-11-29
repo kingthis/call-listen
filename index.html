@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101826">
+  <title>Live Call Monitor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #101826;
+      --surface: #172235;
+      --surface-raised: #202f46;
+      --line: #344764;
+      --text: #f7f9fc;
+      --muted: #b5c3d8;
+      --blue: #63b3ff;
+      --blue-dark: #0f5cba;
+      --red: #f05b62;
+      --red-dark: #b92537;
+      --green: #3dd28d;
+      --warning: #ffcf70;
+      --focus: #f7d774;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100dvh;
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+    }
+
+    button,
+    input { font: inherit; }
+
+    button {
+      width: 100%;
+      min-height: 64px;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 16px;
+      color: var(--text);
+      font-size: 1.08rem;
+      font-weight: 760;
+      line-height: 1.2;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    [hidden] { display: none !important; }
+
+    .shell {
+      display: grid;
+      gap: 16px;
+      width: min(100%, 620px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    h1,
+    h2,
+    p { margin: 0; }
+
+    h1 {
+      font-size: clamp(1.3rem, 5vw, 1.7rem);
+      letter-spacing: -0.02em;
+    }
+
+    .eyebrow,
+    .field-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .timer {
+      flex: none;
+      min-width: 92px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .timer strong {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .call-details,
+    .status-banner,
+    .error-area,
+    .mic-readiness,
+    .transcript-card,
+    .confirm-panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+    }
+
+    .call-details { padding: 12px 14px; }
+
+    .call-id {
+      display: block;
+      overflow: hidden;
+      margin-top: 4px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-height: 76px;
+      padding: 16px;
+      border-color: #315b8c;
+      background: #152944;
+      line-height: 1.35;
+    }
+
+    .status-dot {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 0 4px rgb(99 179 255 / 14%);
+    }
+
+    .status-banner[data-state="listening"] .status-dot,
+    .status-banner[data-state="taken_over"] .status-dot { background: var(--green); }
+    .status-banner[data-state="retrying"] .status-dot { background: var(--warning); }
+    .status-banner[data-state="ended"] .status-dot,
+    .status-banner[data-state="failed"] .status-dot { background: var(--red); }
+
+    .status-banner strong,
+    .status-banner span { display: block; }
+    .status-banner span { margin-top: 2px; color: var(--muted); font-size: 0.94rem; }
+
+    .error-area {
+      padding: 13px 14px;
+      border-color: #80505a;
+      background: #351f29;
+      color: #ffdce0;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .mic-readiness {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border-color: #7056a5;
+      background: #272040;
+    }
+
+    .mic-ready-button {
+      min-height: 72px;
+      background: linear-gradient(145deg, #8159c9, #543a94);
+    }
+
+    .mic-status-text {
+      color: #ddd0ff;
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .control-stack { display: grid; gap: 12px; }
+    .listen-button { min-height: 82px; background: linear-gradient(145deg, #2678d9, var(--blue-dark)); }
+    .takeover-button { min-height: 82px; background: linear-gradient(145deg, #f06768, var(--red-dark)); }
+    .mute-button { min-height: 72px; background: #6640ae; }
+    .end-button { min-height: 52px; background: #34445c; font-size: 1rem; }
+
+    .confirm-panel {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-color: #9a6b32;
+      background: #332719;
+    }
+
+    .confirm-panel h2 { font-size: 1.1rem; }
+    .confirm-panel p { color: #ffdfaa; line-height: 1.42; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
+    .cancel-button { min-height: 52px; background: #46566d; }
+    .confirm-takeover { min-height: 52px; background: var(--red-dark); }
+    .confirm-end { min-height: 52px; background: #83404a; }
+
+    .transcript-card {
+      display: grid;
+      min-height: 0;
+      padding: 14px;
+    }
+
+    .transcript-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .transcript-heading h2 { font-size: 1.05rem; }
+    .transcript-heading span { color: var(--muted); font-size: 0.82rem; }
+
+    .transcript {
+      display: grid;
+      align-content: start;
+      gap: 9px;
+      height: clamp(220px, 31dvh, 410px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 2px;
+      scrollbar-color: #5d7699 transparent;
+    }
+
+    .transcript-empty {
+      align-self: center;
+      color: var(--muted);
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .utterance {
+      max-width: 92%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .utterance-label {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 760;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .utterance.agent { justify-self: start; border-color: #3e638d; background: #1a3452; }
+    .utterance.other { justify-self: end; border-color: #57627a; background: #2a3346; }
+    .utterance.activity { justify-self: start; border-color: #6c5a34; background: #38301f; color: #eed59b; }
+
+    .mode-note {
+      color: var(--warning);
+      font-size: 0.85rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .shell { padding-top: 30px; }
+      .control-stack { grid-template-columns: 1fr 1fr; }
+      .end-button { width: auto; justify-self: center; min-width: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Retell live call</p>
+        <h1>Live Call Monitor</h1>
+      </div>
+      <div class="timer" aria-label="Elapsed time since monitor connected">
+        <span class="field-label">Connected</span>
+        <strong id="elapsedTime">--:--</strong>
+      </div>
+    </header>
+
+    <section class="call-details" aria-label="Call details">
+      <span class="field-label">Call ID</span>
+      <code class="call-id" id="callId">Not provided</code>
+    </section>
+
+    <section class="status-banner" id="statusBanner" data-state="connecting" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <div>
+        <strong id="statusTitle">Preparing monitor</strong>
+        <span id="statusText">Checking this call.</span>
+      </div>
+    </section>
+
+    <div class="error-area" id="errorArea" role="alert" aria-live="assertive" hidden></div>
+
+    <section class="mic-readiness" id="micReadiness" aria-label="Microphone readiness" hidden>
+      <button class="mic-ready-button" id="micReadyButton" type="button">Set up microphone</button>
+      <p class="mic-status-text" id="micStatusText" role="status" aria-live="polite">One-time check so Take over has no browser prompt.</p>
+    </section>
+
+    <section class="control-stack" aria-label="Call controls">
+      <button class="listen-button" id="listenButton" type="button">Listen</button>
+      <button class="takeover-button" id="takeOverButton" type="button" aria-controls="takeOverConfirm" aria-expanded="false" aria-haspopup="dialog">Take over</button>
+      <button class="mute-button" id="muteButton" type="button" hidden>Mute</button>
+    </section>
+
+    <section class="confirm-panel" id="takeOverConfirm" role="alertdialog" aria-modal="true" aria-labelledby="takeOverConfirmTitle" hidden>
+      <h2 id="takeOverConfirmTitle">Take over this call?</h2>
+      <p id="takeOverConfirmText">The AI stops permanently and will not resume. You will speak directly to the other person.</p>
+      <div class="confirm-actions">
+        <button class="cancel-button" id="cancelTakeOverButton" type="button">Cancel</button>
+        <button class="confirm-takeover" id="confirmTakeOverButton" type="button">Yes, take over</button>
+      </div>
+    </section>
+
+    <section class="transcript-card" aria-labelledby="transcriptHeading">
+      <div class="transcript-heading">
+        <h2 id="transcriptHeading">Live transcript</h2>
+        <span>Newest at bottom</span>
+      </div>
+      <div class="transcript" id="transcript" role="log" aria-live="polite" aria-relevant="additions text" tabindex="0">
+        <p class="transcript-empty">Transcript will appear here when the call is live.</p>
+      </div>
+    </section>
+
+    <button class="end-button" id="endCallButton" type="button" aria-controls="endConfirm" aria-expanded="false" aria-haspopup="dialog">End call</button>
+
+    <section class="confirm-panel" id="endConfirm" role="alertdialog" aria-modal="true" aria-labelledby="endConfirmTitle" hidden>
+      <h2 id="endConfirmTitle">End this call?</h2>
+      <p>This hangs up the call for everyone.</p>
+      <div class="confirm-actions">
+        <button class="cancel-button" id="cancelEndButton" type="button">Keep call</button>
+        <button class="confirm-end" id="confirmEndButton" type="button">Yes, end call</button>
+      </div>
+    </section>
+
+    <p class="mode-note" id="modeNote" hidden></p>
+  </main>
+
+  <script src="vendor/retell-client-sdk.js"></script>
+  <script src="mic-status.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
