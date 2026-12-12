@@ -67,8 +67,8 @@
 
   const statusCopy = {
     connecting: {
-      title: "Connecting to monitor",
-      text: "Checking for the live call.",
+      title: "Waiting for the call",
+      text: "Not connected yet. Listen and Take over become available when the call is live.",
     },
     monitoring: {
       title: "Monitoring the call",
@@ -80,7 +80,7 @@
     },
     taken_over: {
       title: "You are on the call",
-      text: "The AI has stopped permanently. You can speak to the other person.",
+      text: "The AI has stopped. The transcript is paused. Keep this page open or the call will end.",
     },
     retrying: {
       title: "Waiting for the live call",
@@ -496,7 +496,7 @@
     state.retrying = true;
     state.watch = null;
     state.busy = "";
-    setError(`Retell has not connected to this live call yet: ${message}\nTrying again in 5 seconds.`);
+    setError(`Retell has not connected to this live call yet: ${message}\nRetrying automatically.`);
     setStatus("retrying");
     void releaseWakeLock();
 
